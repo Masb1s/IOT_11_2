@@ -1,0 +1,17 @@
+config:
+  label: Карта
+markers:
+  - item: Bus1_Location
+    label: Bus 1
+  - item: Bus2_Location
+    label: Bus 2
+  - item: Bus3_Location
+    label: Bus 3
+  - item: StopS1_Location
+    label: S1 Sviatoshyn
+  - item: StopS2_Location
+    label: S2 Nyvky
+  - item: StopS3_Location
+    label: S3 Beresteiska
+  - item: StopS4_Location
+    label: S4 Shuliavska

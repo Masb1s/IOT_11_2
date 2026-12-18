@@ -1,0 +1,11 @@
+Strategies {
+    everyMinute : "0 * * * * ?"
+    default = everyChange
+}
+
+Items {
+    Bus1_Speed, Bus2_Speed, Bus3_Speed : strategy = everyChange, everyMinute
+    Bus1_Progress, Bus2_Progress, Bus3_Progress : strategy = everyChange, everyMinute
+    StopS1_Eta, StopS2_Eta, StopS3_Eta, StopS4_Eta : strategy = everyChange, everyMinute
+    gBusSpeed* : strategy = everyChange, everyMinute
+}

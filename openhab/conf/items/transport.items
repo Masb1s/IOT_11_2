@@ -1,0 +1,61 @@
+// ===== Семантична модель =====
+Group:Location   gTransport   "Громадський транспорт" <groundfloor>
+Group:Equipment  gBuses       "Автобуси"               <vehicle>     (gTransport)
+Group:Equipment  gBus1        "Автобус 1"              <vehicle>     (gBuses)
+Group:Equipment  gBus2        "Автобус 2"              <vehicle>     (gBuses)
+Group:Equipment  gBus3        "Автобус 3"              <vehicle>     (gBuses)
+Group:Equipment  gStops       "Зупинки"                <building>    (gTransport)
+Group:Equipment  gStopS1      "Зупинка S1 Sviatoshyn" <building>    (gStops)
+Group:Equipment  gStopS2      "Зупинка S2 Nyvky"      <building>    (gStops)
+Group:Equipment  gStopS3      "Зупинка S3 Beresteiska"<building>    (gStops)
+Group:Equipment  gStopS4      "Зупинка S4 Shuliavska" <building>    (gStops)
+Group            gAlerts      "Алерти та журнал"
+Group            gBusStatus   "Статуси автобусів"
+Group            gBusProgress "Прогрес автобусів"
+Group:Number:AVG gBusSpeed    "Середня швидкість"
+
+// ===== Автобус 1 =====
+Location Bus1_Location "Позиція"           <move>  (gBus1) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:bus1_loc" }
+Number   Bus1_Speed    "Швидкість [%.1f км/год]" <line> (gBus1, gBusSpeed) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:bus1_speed" }
+Number   Bus1_Progress "Прогрес [%.0f м]"  <chart> (gBus1, gBusProgress) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:bus1_progress" }
+String   Bus1_Doors    "Двері [%s]"        <door>  (gBus1) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:bus1_doors" }
+String   Bus1_Status   "Статус [%s]"       <network> (gBus1, gBusStatus) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:bus1_status" }
+
+// ===== Автобус 2 =====
+Location Bus2_Location "Позиція"           <move>  (gBus2) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:bus2_loc" }
+Number   Bus2_Speed    "Швидкість [%.1f км/год]" <line> (gBus2, gBusSpeed) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:bus2_speed" }
+Number   Bus2_Progress "Прогрес [%.0f м]"  <chart> (gBus2, gBusProgress) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:bus2_progress" }
+String   Bus2_Doors    "Двері [%s]"        <door>  (gBus2) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:bus2_doors" }
+String   Bus2_Status   "Статус [%s]"       <network> (gBus2, gBusStatus) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:bus2_status" }
+
+// ===== Автобус 3 =====
+Location Bus3_Location "Позиція"           <move>  (gBus3) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:bus3_loc" }
+Number   Bus3_Speed    "Швидкість [%.1f км/год]" <line> (gBus3, gBusSpeed) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:bus3_speed" }
+Number   Bus3_Progress "Прогрес [%.0f м]"  <chart> (gBus3, gBusProgress) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:bus3_progress" }
+String   Bus3_Doors    "Двері [%s]"        <door>  (gBus3) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:bus3_doors" }
+String   Bus3_Status   "Статус [%s]"       <network> (gBus3, gBusStatus) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:bus3_status" }
+
+// ===== Зупинки =====
+Location StopS1_Location "S1 Sviatoshyn"   <map>   (gStopS1) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:stop_s1_loc" }
+String   StopS1_Board    "Табло S1 [%s]"   <text>  (gStopS1) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:stop_s1_board" }
+Number   StopS1_Eta      "ETA S1 [%.0f с]" <time>  (gStopS1) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:stop_s1_eta" }
+
+Location StopS2_Location "S2 Nyvky"        <map>   (gStopS2) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:stop_s2_loc" }
+String   StopS2_Board    "Табло S2 [%s]"   <text>  (gStopS2) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:stop_s2_board" }
+Number   StopS2_Eta      "ETA S2 [%.0f с]" <time>  (gStopS2) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:stop_s2_eta" }
+
+Location StopS3_Location "S3 Beresteiska"  <map>   (gStopS3) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:stop_s3_loc" }
+String   StopS3_Board    "Табло S3 [%s]"   <text>  (gStopS3) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:stop_s3_board" }
+Number   StopS3_Eta      "ETA S3 [%.0f с]" <time>  (gStopS3) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:stop_s3_eta" }
+
+Location StopS4_Location "S4 Shuliavska"   <map>   (gStopS4) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:stop_s4_loc" }
+String   StopS4_Board    "Табло S4 [%s]"   <text>  (gStopS4) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:stop_s4_board" }
+Number   StopS4_Eta      "ETA S4 [%.0f с]" <time>  (gStopS4) [ "Point" ] { channel="mqtt:topic:mosquitto:transport:stop_s4_eta" }
+
+// ===== Алерти =====
+Number IntervalThreshold "Поріг інтервалу [%.0f с]" <time> (gAlerts)
+Switch AlertInterval     "Алерт інтервалу [%s]"     <alarm> (gAlerts)
+String AlertIntervalText "Повідомлення інтервалу [%s]" <text> (gAlerts)
+Switch AlertOffline      "Алерт зв'язку [%s]"       <alarm> (gAlerts)
+String AlertOfflineText  "Повідомлення зв'язку [%s]"  <text> (gAlerts)
+String AlertLog          "Журнал алертів [%s]"      <text> (gAlerts)

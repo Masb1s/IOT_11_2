@@ -1,0 +1,102 @@
+config:
+  label: Маршрут (Диспетчерська)
+blocks:
+  - component: oh-block
+    config: {}
+    slots:
+      default:
+        - component: oh-grid-row
+          config: {}
+          slots:
+            default:
+              - component: oh-grid-col
+                config:
+                  width: "100"
+                slots:
+                  default:
+                    - component: oh-list-card
+                      config:
+                        title: Автобуси
+                      slots:
+                        default:
+                          - component: oh-list-item
+                            config:
+                              title: "Bus 1"
+                              subtitle: "Швидкість: {{items.Bus1_Speed.state}} км/год | Двері: {{items.Bus1_Doors.state}} | Статус: {{items.Bus1_Status.state}}"
+                              icon: f7:bus
+                          - component: oh-list-item
+                            config:
+                              title: "Bus 2"
+                              subtitle: "Швидкість: {{items.Bus2_Speed.state}} км/год | Двері: {{items.Bus2_Doors.state}} | Статус: {{items.Bus2_Status.state}}"
+                              icon: f7:bus
+                          - component: oh-list-item
+                            config:
+                              title: "Bus 3"
+                              subtitle: "Швидкість: {{items.Bus3_Speed.state}} км/год | Двері: {{items.Bus3_Doors.state}} | Статус: {{items.Bus3_Status.state}}"
+                              icon: f7:bus
+                    - component: oh-list-card
+                      config:
+                        title: Табло зупинок
+                      slots:
+                        default:
+                          - component: oh-list-item
+                            config:
+                              title: "S1 Sviatoshyn"
+                              subtitle: "{{items.StopS1_Board.state}}"
+                              icon: f7:map
+                          - component: oh-list-item
+                            config:
+                              title: "S2 Nyvky"
+                              subtitle: "{{items.StopS2_Board.state}}"
+                              icon: f7:map
+                          - component: oh-list-item
+                            config:
+                              title: "S3 Beresteiska"
+                              subtitle: "{{items.StopS3_Board.state}}"
+                              icon: f7:map
+                          - component: oh-list-item
+                            config:
+                              title: "S4 Shuliavska"
+                              subtitle: "{{items.StopS4_Board.state}}"
+                              icon: f7:map
+                    - component: oh-list-card
+                      config:
+                        title: Алерти
+                      slots:
+                        default:
+                          - component: oh-list-item
+                            config:
+                              title: "Інтервал руху"
+                              subtitle: "{{items.AlertIntervalText.state}}"
+                              icon: f7:exclamationmark_triangle
+                          - component: oh-list-item
+                            config:
+                              title: "Зв'язок з автобусами"
+                              subtitle: "{{items.AlertOfflineText.state}}"
+                              icon: f7:wifi_slash
+                          - component: oh-list-item
+                            config:
+                              title: "Журнал алертів"
+                              subtitle: "{{items.AlertLog.state}}"
+                              icon: f7:list_bullet
+                    - component: oh-chart-card
+                      config:
+                        title: Швидкість автобусів
+                      slots:
+                        default:
+                          - component: oh-chart
+                            config: {}
+                            slots:
+                              dataset:
+                                - component: oh-time-series
+                                  config:
+                                    item: Bus1_Speed
+                                    name: Bus 1
+                                - component: oh-time-series
+                                  config:
+                                    item: Bus2_Speed
+                                    name: Bus 2
+                                - component: oh-time-series
+                                  config:
+                                    item: Bus3_Speed
+                                    name: Bus 3

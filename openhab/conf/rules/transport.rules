@@ -1,0 +1,93 @@
+val ROUTE_LENGTH = 5600.0
+
+rule "Init interval threshold"
+when
+    System started
+then
+    if (IntervalThreshold.state == NULL || IntervalThreshold.state == UNDEF) {
+        IntervalThreshold.postUpdate(900)
+    }
+end
+
+rule "Check bus interval"
+when
+    Time cron "0/15 * * * * ?"
+then
+    if (Bus1_Progress.state == NULL || Bus2_Progress.state == NULL || Bus3_Progress.state == NULL) {
+        return;
+    }
+    val p1 = (Bus1_Progress.state as Number).doubleValue
+    val p2 = (Bus2_Progress.state as Number).doubleValue
+    val p3 = (Bus3_Progress.state as Number).doubleValue
+    val list = newArrayList(p1, p2, p3)
+    java.util.Collections.sort(list)
+
+    val gap1 = list.get(1) - list.get(0)
+    val gap2 = list.get(2) - list.get(1)
+    val gap3 = ROUTE_LENGTH - list.get(2) + list.get(0)
+    val maxGap = Math::max(gap1, Math::max(gap2, gap3))
+
+    // Оцінка часу проходження інтервалу: середня швидкість 5 м/с у міських умовах
+    val timeGapSec = maxGap / 5.0
+    val threshold = if (IntervalThreshold.state != NULL && IntervalThreshold.state != UNDEF) {
+        (IntervalThreshold.state as Number).doubleValue
+    } else {
+        900.0
+    }
+
+    if (timeGapSec > threshold) {
+        val msg = "Інтервал між автобусами перевищено: ~" + Math::round(timeGapSec / 60.0) + " хв (поріг " + Math::round(threshold / 60.0) + " хв)"
+        if (AlertInterval.state != ON) {
+            AlertLog.postUpdate(new java.util.Date().toString + " | " + msg + "\n" + (if (AlertLog.state != NULL) AlertLog.state.toString else ""))
+        }
+        AlertIntervalText.postUpdate(msg)
+        AlertInterval.postUpdate(ON)
+    } else {
+        AlertInterval.postUpdate(OFF)
+        AlertIntervalText.postUpdate("Інтервал у нормі")
+    }
+end
+
+rule "Check bus connectivity"
+when
+    Member of gBusStatus changed
+or
+    Time cron "0/10 * * * * ?"
+then
+    val nowMs = now.toInstant().toEpochMilli()
+    var String problem = ""
+    val buses = newArrayList(
+        newArrayList("bus1", Bus1_Status, Bus1_Speed),
+        newArrayList("bus2", Bus2_Status, Bus2_Speed),
+        newArrayList("bus3", Bus3_Status, Bus3_Speed)
+    )
+    for (b : buses) {
+        val vid = b.get(0).toString
+        val statusItem = b.get(1) as org.openhab.core.library.items.StringItem
+        val speedItem = b.get(2) as org.openhab.core.library.items.NumberItem
+        val statusVal = if (statusItem.state != NULL) statusItem.state.toString else "unknown"
+        var stale = false
+        if (speedItem.lastUpdate != null) {
+            val ageSec = (nowMs - speedItem.lastUpdate.toInstant().toEpochMilli()) / 1000
+            if (ageSec > 60) {
+                stale = true
+            }
+        } else {
+            stale = true
+        }
+        if (statusVal.equals("offline") || stale) {
+            problem = problem + vid + " (" + statusVal + ", немає даних >60с); "
+        }
+    }
+
+    if (problem.length > 0) {
+        if (AlertOffline.state != ON) {
+            AlertLog.postUpdate(new java.util.Date().toString + " | Втрата зв'язку: " + problem + "\n" + (if (AlertLog.state != NULL) AlertLog.state.toString else ""))
+        }
+        AlertOfflineText.postUpdate("Втрата зв'язку: " + problem)
+        AlertOffline.postUpdate(ON)
+    } else {
+        AlertOffline.postUpdate(OFF)
+        AlertOfflineText.postUpdate("Зв'язок з усіма автобусами в нормі")
+    }
+end

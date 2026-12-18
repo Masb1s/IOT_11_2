@@ -1,0 +1,9 @@
+stop_id,stop_name,stop_lat,stop_lon
+S1,Sviatoshyn,50.448300,30.457300
+S2,Nyvky,50.449400,30.470000
+S3,Beresteiska,50.450500,30.482000
+S4,Shuliavska,50.451000,30.493000
+S5,Politekhnichnyi Instytut,50.451400,30.504000
+S6,Vokzalna,50.451500,30.515000
+S7,Universytet,50.451200,30.525000
+S8,Teatralna,50.450800,30.533000

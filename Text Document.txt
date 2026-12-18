@@ -1,0 +1,224 @@
+cd C:\Users\djbkfdj\11\transport-openhab
+$U = New-Object System.Text.UTF8Encoding $false
+$readme = @'
+# Практична робота 11.2 — Транспортна система в openHAB
+**Варіант 1: Диспетчерська громадського транспорту (Київ, проспект Перемоги)**
+
+## Архітектура
+
+```mermaid
+flowchart LR
+    subgraph DATA["data/stops.txt (GTFS)"]
+        STOPS["8 зупинок: stop_id, lat, lon"]
+    end
+
+    subgraph EMU["Docker: emulator"]
+        B1["bus1 (нормальний рух)"]
+        B2["bus2 (затримка layover 960 с)"]
+        B3["bus3 (пауза телеметрії 70 с)"]
+        EPUB["paho-mqtt + LWT offline"]
+        B1 --> EPUB
+        B2 --> EPUB
+        B3 --> EPUB
+    end
+
+    subgraph BROKER["Docker: mosquitto :1883"]
+        MQTT(("MQTT Broker"))
+    end
+
+    subgraph PROC["Docker: processor"]
+        PSUB["subscribe: telemetry / events / status"]
+        ETA["ETA: haversine + dwell"]
+        PPUB["publish retained: stops/+/arrivals"]
+        PSUB --> ETA --> PPUB
+    end
+
+    subgraph OH["Docker: openHAB 4.1 :8080"]
+        THING["Generic MQTT Thing: transport"]
+        TRANS["Transformations: JS + JSONPath"]
+        ITEMS["Items + Semantic Model"]
+        RULES["Rules DSL: 3 правила"]
+        PERS["rrd4j Persistence"]
+        UI["MainUI: Карта + Маршрут"]
+        THING --> TRANS --> ITEMS
+        ITEMS --> RULES
+        ITEMS --> PERS
+        ITEMS --> UI
+        RULES --> ITEMS
+    end
+
+    STOPS -.-> EMU
+    STOPS -.-> PROC
+
+    EPUB -->|"telemetry QoS 0"| MQTT
+    EPUB -->|"events QoS 1"| MQTT
+    EPUB -->|"status online + LWT offline QoS 1 retain"| MQTT
+    EPUB -->|"stops/stopId/location retained"| MQTT
+
+    MQTT -->|"transport/+/telemetry"| PSUB
+    MQTT -->|"transport/+/events"| PSUB
+    MQTT -->|"transport/+/status"| PSUB
+
+    PPUB -->|"stops/stopId/arrivals QoS 1 retain"| MQTT
+    MQTT -->|"transport/#"| THING
+```
+
+transport-openhab/
+├── docker-compose.yml
+├── .gitignore
+├── README.md
+├── mosquitto/
+│   └── mosquitto.conf
+├── data/
+│   └── stops.txt
+├── emulator/
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   └── emulator.py
+├── processor/
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   └── processor.py
+├── openhab/
+│   ├── conf/
+│   │   ├── addons.cfg
+│   │   ├── things/
+│   │   │   └── mqtt.things
+│   │   ├── items/
+│   │   │   └── transport.items
+│   │   ├── rules/
+│   │   │   └── transport.rules
+│   │   ├── transform/
+│   │   │   ├── toLocation.js
+│   │   │   ├── doors.js
+│   │   │   └── stopBoard.js
+│   │   └── persistence/
+│   │       └── rrd4j.persist
+│   └── userdata/
+└── ui/
+    └── pages/
+        ├── map.yaml
+        └── route.yaml
+
+## СТРУКТУРА MQTT-ТОПІКІВ
+
+transport/
+├── bus1/
+│   ├── telemetry   QoS 0, no retain, JSON
+│   ├── events      QoS 1, no retain, JSON
+│   └── status      QoS 1, retain, online / offline (LWT)
+├── bus2/
+│   ├── telemetry
+│   ├── events
+│   └── status
+├── bus3/
+│   ├── telemetry
+│   ├── events
+│   └── status
+└── stops/
+    ├── S1/
+    │   ├── location    retained, "lat,lon"
+    │   └── arrivals    QoS 1, retained, JSON (ETA)
+    ├── S2/
+    │   ├── location
+    │   └── arrivals
+    ├── S3/
+    │   ├── location
+    │   └── arrivals
+    └── S4/
+        ├── location
+        └── arrivals
+
+## СЕМАНТИЧНА МОДЕЛЬ OPENHAB (Locations -> Equipment -> Points)
+
+gTransport (Group:Location) — "Громадський транспорт"
+├── gBuses (Group:Equipment) — "Автобуси"
+│   ├── gBus1 (Group:Equipment) — "Автобус 1"
+│   │   ├── Bus1_Location (Location)  — позиція lat,lon
+│   │   ├── Bus1_Speed    (Number)    — швидкість, км/год
+│   │   ├── Bus1_Progress (Number)    — прогрес, м
+│   │   ├── Bus1_Doors    (String)    — Відчинені / Зачинені
+│   │   └── Bus1_Status   (String)    — online / offline
+│   ├── gBus2 (Group:Equipment) — "Автобус 2"
+│   │   ├── Bus2_Location
+│   │   ├── Bus2_Speed
+│   │   ├── Bus2_Progress
+│   │   ├── Bus2_Doors
+│   │   └── Bus2_Status
+│   └── gBus3 (Group:Equipment) — "Автобус 3"
+│       ├── Bus3_Location
+│       ├── Bus3_Speed
+│       ├── Bus3_Progress
+│       ├── Bus3_Doors
+│       └── Bus3_Status
+└── gStops (Group:Equipment) — "Зупинки"
+    ├── gStopS1 (Group:Equipment) — "S1 Sviatoshyn"
+    │   ├── StopS1_Location (Location)
+    │   ├── StopS1_Board    (String) — табло ETA
+    │   └── StopS1_Eta      (Number) — ETA, с
+    ├── gStopS2 (Group:Equipment) — "S2 Nyvky"
+    │   ├── StopS2_Location
+    │   ├── StopS2_Board
+    │   └── StopS2_Eta
+    ├── gStopS3 (Group:Equipment) — "S3 Beresteiska"
+    │   ├── StopS3_Location
+    │   ├── StopS3_Board
+    │   └── StopS3_Eta
+    └── gStopS4 (Group:Equipment) — "S4 Shuliavska"
+        ├── StopS4_Location
+        ├── StopS4_Board
+        └── StopS4_Eta
+
+Службові групи:
+  gAlerts       — алерти та журнал
+  gBusStatus    — статуси online/offline
+  gBusProgress  — прогрес автобусів
+  gBusSpeed     — середня швидкість (Group:Number:AVG)
+
+## THINGS / КАНАЛИ MQTT
+
+Bridge: mqtt:broker:mosquitto [ host="mosquitto", port=1883 ]
+└── Thing: mqtt:topic:mosquitto:transport
+    ├── bus1_loc / bus2_loc / bus3_loc             Location  JS:toLocation.js
+    ├── bus1_speed / bus2_speed / bus3_speed       Number    JSONPATH:$.speed_kmh
+    ├── bus1_progress / ...                        Number    JSONPATH:$.progress_m
+    ├── bus1_doors / ...                           String    JS:doors.js
+    ├── bus1_status / ...                          String    (raw string)
+    ├── stop_s1_loc ... stop_s4_loc                Location  (raw "lat,lon")
+    ├── stop_s1_board ... stop_s4_board            String    JS:stopBoard.js
+    └── stop_s1_eta ... stop_s4_eta                Number    JSONPATH:$.eta_seconds
+
+## ПРАВИЛА (Rules DSL)
+
+1) Init interval threshold
+   Тригер: System started
+   Умова:  IntervalThreshold == NULL/UNDEF
+   Дія:    IntervalThreshold = 900 (15 хв)
+
+2) Check bus interval
+   Тригер: Time cron "0/15 * * * * ?"
+   Умова:  maxGap / 5.0 > IntervalThreshold
+   Дія:    AlertInterval = ON/OFF, AlertIntervalText, запис у AlertLog
+
+3) Check bus connectivity
+   Тригер: Member of gBusStatus changed OR cron "0/10 * * * * ?"
+   Умова:  status == offline OR lastUpdate Speed > 60 s (або відсутній)
+   Дія:    AlertOffline = ON/OFF, AlertOfflineText, запис у AlertLog
+
+## Декларація використання ШІ
+
+Під час виконання роботи використовувався інструмент **ChatGPT (OpenAI) / Claude (Anthropic)**.
+
+- **Мета використання:** отримання початкових підказок щодо структури проєкту, шаблонів `docker-compose.yml` і `Dockerfile`, базового прикладу налаштування MQTT Binding (`mqtt.things`) та загальної чернетки `README.md`.
+- **Текстовий запит (промпт):** запит на приклад інтеграції MQTT-емулятора транспорту в openHAB 4.1 для Варіанта 1 (диспетчерська громадського транспорту): автобуси на карті, табло зупинок, алерти інтервалу та втрати зв'язку, семантична модель, persistence і MainUI.
+- **Які фрагменти згенерованого контенту увійшли до роботи:** базовий кістяк структури каталогів, окремі шаблони конфігурацій Docker, чернетки прикладів JS-трансформацій (`toLocation.js`, `doors.js`, `stopBoard.js`), початкова ідея семантичної моделі та окремі текстові блоки `README.md`.
+- **Власне доопрацювання:**
+  - **більшу частину коду переписано й адаптовано самостійно**: логіку `emulator.py` та `processor.py` доопрацьовано під конкретний маршрут і власне бачення роботи системи;
+  - самостійно налаштовано та перевірено `mqtt.things`, `transport.items`, `transport.rules` і трансформації в openHAB;
+  - виправлено ініціалізацію старту автобусів із першої зупинки (`d >= progress`), щоб `bus1` коректно генерував подію прибуття на `S1`;
+  - власноруч додано сценарії для гарантованого спрацювання правил: затримка `bus2` (`layover 960 с`) для алерту інтервалу та 70-секундна пауза телеметрії `bus3` для алерту «немає даних > 60 с»;
+  - самостійно перевірено та відкориговано розрахунок ETA за логами з урахуванням часу стоянок;
+  - налаштовано persistence `rrd4j.persist`, перевірено збереження показників і побудову графіків;
+  - вручну відредаговано YAML-сторінки MainUI (`map.yaml`, `route.yaml`) та структуру `README.md`;
+  - вирішено проблеми запуску в Docker (конфлікт порту `1883`, перестворення мережі, перевірка LWT через `docker compose kill emulator`);
+  - протестовано повний цикл роботи системи локально в Docker.

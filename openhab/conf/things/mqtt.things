@@ -1,0 +1,39 @@
+Bridge mqtt:broker:mosquitto "Mosquitto Broker" [ host="mosquitto", port=1883, secure=false, clientID="openhab", keepAlive=60, reconnectTime=1000 ]
+{
+    Thing topic transport "Transport MQTT" {
+        Channels:
+            Type location : bus1_loc      [ stateTopic="transport/bus1/telemetry", transformationPattern="JS:toLocation.js" ]
+            Type number   : bus1_speed    [ stateTopic="transport/bus1/telemetry", transformationPattern="JSONPATH:$.speed_kmh" ]
+            Type number   : bus1_progress [ stateTopic="transport/bus1/telemetry", transformationPattern="JSONPATH:$.progress_m" ]
+            Type string   : bus1_doors    [ stateTopic="transport/bus1/telemetry", transformationPattern="JS:doors.js" ]
+            Type string   : bus1_status   [ stateTopic="transport/bus1/status" ]
+
+            Type location : bus2_loc      [ stateTopic="transport/bus2/telemetry", transformationPattern="JS:toLocation.js" ]
+            Type number   : bus2_speed    [ stateTopic="transport/bus2/telemetry", transformationPattern="JSONPATH:$.speed_kmh" ]
+            Type number   : bus2_progress [ stateTopic="transport/bus2/telemetry", transformationPattern="JSONPATH:$.progress_m" ]
+            Type string   : bus2_doors    [ stateTopic="transport/bus2/telemetry", transformationPattern="JS:doors.js" ]
+            Type string   : bus2_status   [ stateTopic="transport/bus2/status" ]
+
+            Type location : bus3_loc      [ stateTopic="transport/bus3/telemetry", transformationPattern="JS:toLocation.js" ]
+            Type number   : bus3_speed    [ stateTopic="transport/bus3/telemetry", transformationPattern="JSONPATH:$.speed_kmh" ]
+            Type number   : bus3_progress [ stateTopic="transport/bus3/telemetry", transformationPattern="JSONPATH:$.progress_m" ]
+            Type string   : bus3_doors    [ stateTopic="transport/bus3/telemetry", transformationPattern="JS:doors.js" ]
+            Type string   : bus3_status   [ stateTopic="transport/bus3/status" ]
+
+            Type location : stop_s1_loc   [ stateTopic="transport/stops/S1/location" ]
+            Type string   : stop_s1_board [ stateTopic="transport/stops/S1/arrivals", transformationPattern="JS:stopBoard.js" ]
+            Type number   : stop_s1_eta   [ stateTopic="transport/stops/S1/arrivals", transformationPattern="JSONPATH:$.eta_seconds" ]
+
+            Type location : stop_s2_loc   [ stateTopic="transport/stops/S2/location" ]
+            Type string   : stop_s2_board [ stateTopic="transport/stops/S2/arrivals", transformationPattern="JS:stopBoard.js" ]
+            Type number   : stop_s2_eta   [ stateTopic="transport/stops/S2/arrivals", transformationPattern="JSONPATH:$.eta_seconds" ]
+
+            Type location : stop_s3_loc   [ stateTopic="transport/stops/S3/location" ]
+            Type string   : stop_s3_board [ stateTopic="transport/stops/S3/arrivals", transformationPattern="JS:stopBoard.js" ]
+            Type number   : stop_s3_eta   [ stateTopic="transport/stops/S3/arrivals", transformationPattern="JSONPATH:$.eta_seconds" ]
+
+            Type location : stop_s4_loc   [ stateTopic="transport/stops/S4/location" ]
+            Type string   : stop_s4_board [ stateTopic="transport/stops/S4/arrivals", transformationPattern="JS:stopBoard.js" ]
+            Type number   : stop_s4_eta   [ stateTopic="transport/stops/S4/arrivals", transformationPattern="JSONPATH:$.eta_seconds" ]
+    }
+}
